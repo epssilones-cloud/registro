@@ -1,0 +1,426 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Rutas y Tours - Boca del Cerro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        mint: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#a7f3d0',
+                            300: '#6ee7b7',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }</style>
+</head>
+<body class="bg-mint-100 min-h-screen pb-12 text-mint-950">
+
+    <header class="bg-mint-800 text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <h1 class="font-bold text-xl flex items-center gap-2"><span>🛥️</span> Tour Usumacinta</h1>
+            <div class="text-sm bg-mint-900 px-3 py-1.5 rounded-full border border-mint-700">
+                Modo: 
+                <select id="roleSelector" class="bg-transparent font-bold cursor-pointer text-white outline-none" onchange="switchRole()">
+                    <option value="promotor" class="text-black">📱 App Promotor</option>
+                    <option value="admin" class="text-black">👑 Panel Admin</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4">
+        <div id="promotorSection">
+            <div id="authStep" class="bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-sm border border-mint-200 text-center">
+                <div class="text-5xl mb-3">📲</div>
+                <h2 class="text-2xl font-bold text-mint-900 mb-2">Ingreso de Promotor</h2>
+                <p class="text-mint-800 text-sm mb-6">Ingresa tu número de WhatsApp para recibir tu clave de registro.</p>
+                
+                <div id="phoneStep">
+                    <div class="mb-5 text-left">
+                        <label class="block text-sm font-bold text-mint-900 mb-1.5">Número de WhatsApp (10 dígitos)</label>
+                        <div class="flex">
+                            <span class="inline-flex items-center px-3.5 text-base text-mint-900 bg-mint-100 border border-r-0 border-mint-300 rounded-l-xl font-bold">🇲🇽 +52</span>
+                            <input type="tel" id="promoterPhone" value="8211501226" maxlength="10" class="rounded-r-xl bg-mint-50/50 border border-mint-300 text-mint-950 text-base font-semibold focus:ring-mint-500 focus:border-mint-500 block w-full p-3 outline-none">
+                        </div>
+                    </div>
+                    <button type="button" onclick="sendOTP()" class="w-full bg-mint-600 hover:bg-mint-700 text-white font-bold text-base py-3.5 rounded-xl transition shadow-sm">Recibir Código por WhatsApp</button>
+                </div>
+
+                <div id="otpStep" class="hidden">
+                    <div class="bg-mint-50 border border-mint-200 text-mint-900 p-3.5 rounded-xl text-sm mb-4 text-left">
+                        <p class="font-bold">💬 Mensaje Simulado:</p>
+                        <p class="mt-1">Tu código de prueba es: <span class="font-mono font-bold text-base bg-mint-200 px-2 py-0.5 rounded">123456</span></p>
+                    </div>
+                    <div class="mb-4 text-left">
+                        <label class="block text-sm font-bold text-mint-900 mb-1.5">Ingresa el código enviado</label>
+                        <input type="text" id="otpInput" value="123456" maxlength="6" class="text-center tracking-widest font-mono text-2xl font-bold rounded-xl bg-mint-50/50 border border-mint-300 text-mint-950 block w-full p-3 outline-none">
+                    </div>
+                    <div id="nameInputGroup" class="mb-4 text-left">
+                        <label class="block text-sm font-bold text-mint-900 mb-1.5">Tu Nombre Completo</label>
+                        <input type="text" id="promoterName" value="Edgar Viramontes Berlanga" class="rounded-xl bg-mint-50/50 border border-mint-300 text-mint-950 text-base font-medium block w-full p-3 outline-none">
+                    </div>
+                    <button type="button" onclick="verifyOTP()" class="w-full bg-mint-600 hover:bg-mint-700 text-white font-bold text-base py-3.5 rounded-xl transition shadow-sm">Verificar e Ingresar</button>
+                    <button type="button" onclick="resetAuth()" class="mt-3 text-sm font-medium text-mint-700 underline block mx-auto">Cambiar número</button>
+                </div>
+            </div>
+
+            <div id="promoterDashboard" class="hidden space-y-4">
+                <div class="bg-mint-900 text-white p-4.5 rounded-2xl flex justify-between items-center shadow-md">
+                    <div>
+                        <p class="text-xs text-mint-300 font-semibold uppercase tracking-wider">Promotor Activo</p>
+                        <h3 id="displayPromoterName" class="font-bold text-lg leading-tight">---</h3>
+                        <p id="displayPromoterPhone" class="text-sm text-mint-200 font-mono mt-0.5">---</p>
+                    </div>
+                    <button onclick="logoutPromoter()" class="text-sm font-semibold bg-mint-800 hover:bg-mint-700 border border-mint-600 px-3.5 py-2 rounded-xl">Salir</button>
+                </div>
+
+                <div class="bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-sm border border-mint-200">
+                    <h3 class="font-bold text-mint-950 text-lg mb-4 flex items-center gap-2"><span>📝</span> Registrar Nueva Reserva</h3>
+                    <form id="bookingForm" onsubmit="handleBooking(event)" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-mint-900 mb-1.5">Fecha del Tour</label>
+                            <input type="date" id="tourDate" onchange="checkAvailability()" required class="w-full p-3 bg-mint-50/50 border border-mint-300 rounded-xl text-base outline-none font-bold text-mint-950">
+                            <div id="availabilityBadge" class="mt-2 text-sm font-bold hidden"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-mint-900 mb-1.5">Nombre del Turista Líder</label>
+                            <input type="text" id="touristName" required placeholder="Ej. Ana Gómez" class="w-full p-3 bg-mint-50/50 border border-mint-300 rounded-xl text-base font-medium outline-none">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-mint-900 mb-1.5">WhatsApp del Turista</label>
+                            <div class="flex">
+                                <select id="countryCode" class="bg-mint-100 border border-r-0 border-mint-300 text-sm font-bold rounded-l-xl px-2.5 outline-none">
+                                    <option value="+52">🇲🇽 +52 (MX)</option>
+                                    <option value="+1">🇺🇸 +1 (US)</option>
+                                </select>
+                                <input type="tel" id="touristPhone" required placeholder="9341234567" class="w-full p-3 bg-mint-50/50 border border-mint-300 rounded-r-xl text-base font-medium outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-bold text-mint-900 mb-1.5">Num. Pasajeros</label>
+                                <input type="number" id="paxCount" min="1" value="4" oninput="calculateTotals(); checkAvailability();" required class="w-full p-3 bg-mint-50/50 border border-mint-300 rounded-xl text-base font-bold text-mint-950 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold text-mint-900 mb-1.5">Precio x Pax ($)</label>
+                                <input type="number" id="pricePerPax" value="250" oninput="calculateTotals()" required class="w-full p-3 bg-mint-50/50 border border-mint-300 rounded-xl text-base font-bold text-mint-950 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="bg-mint-50/80 p-3.5 rounded-xl border border-mint-200 space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="text-sm font-bold text-mint-950">¿Cobra Anticipo Preventa?</label>
+                                <input type="checkbox" id="hasAdvance" onchange="toggleAdvanceInput()" class="w-5 h-5 text-mint-600 rounded">
+                            </div>
+                            <div id="advanceGroup" class="hidden pt-1">
+                                <label class="block text-xs font-bold text-mint-800 mb-1">Monto del Anticipo Recibido ($)</label>
+                                <input type="number" id="advanceAmount" value="200" oninput="calculateTotals()" class="w-full p-2.5 bg-white border border-mint-300 rounded-xl text-base font-bold outline-none">
+                            </div>
+                        </div>
+
+                        <div class="bg-mint-50 p-3.5 rounded-xl border border-mint-200 text-sm space-y-1.5">
+                            <div class="flex justify-between text-mint-800"><span>Total Tour:</span><span id="summaryTotal" class="font-bold text-base">$1,000 MXN</span></div>
+                            <div class="flex justify-between text-mint-800"><span>Anticipo Hoy:</span><span id="summaryAdvance" class="font-bold text-base">$0 MXN</span></div>
+                            <div class="flex justify-between text-mint-950 font-extrabold text-base border-t border-mint-200 pt-1.5"><span>Saldo a cobrar en Estación:</span><span id="summaryPending">$1,000 MXN</span></div>
+                        </div>
+
+                        <button type="submit" id="submitBtn" class="w-full bg-mint-600 hover:bg-mint-700 text-white font-bold text-base py-3.5 rounded-xl transition shadow-sm disabled:bg-gray-300">Registrar Reserva</button>
+                    </form>
+                </div>
+
+                <div class="bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-sm border border-mint-200">
+                    <h3 class="font-bold text-mint-950 text-lg mb-3 flex items-center gap-2"><span>📋</span> Reservas Registradas</h3>
+                    <div id="promoterBookingsList" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="adminSection" class="hidden space-y-4">
+            <div class="bg-mint-950 text-white p-5 rounded-2xl shadow-md space-y-3">
+                <div class="flex justify-between items-center border-b border-mint-800 pb-2">
+                    <h2 class="font-bold text-lg text-mint-300">👑 Control de Administración</h2>
+                    <span class="text-xs bg-mint-900 px-2 py-1 rounded text-mint-200">Tasa: $5/pax</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-mint-900 p-2 rounded-xl"><p class="text-xs text-mint-300">Pasajeros</p><p id="adminTotalPax" class="text-xl font-bold text-white">0</p></div>
+                    <div class="bg-mint-900 p-2 rounded-xl"><p class="text-xs text-mint-300">Total Tours</p><p id="adminTotalVolume" class="text-xl font-bold text-mint-300">$0</p></div>
+                    <div class="bg-mint-900 p-2 border border-mint-500/30 rounded-xl"><p class="text-xs text-mint-300 font-bold">Tu Ganancia</p><p id="adminTotalRevenue" class="text-xl font-bold text-mint-300">$0</p></div>
+                </div>
+            </div>
+            <div class="bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-sm border border-mint-200">
+                <h3 class="font-bold text-mint-950 text-base mb-1 flex items-center gap-2"><span>👥</span> Gestión Directa de Promotores</h3>
+                <div id="promotersAdminList" class="space-y-3 mt-3"></div>
+            </div>
+            <div class="bg-white/90 backdrop-blur-sm p-5 rounded-2xl shadow-sm border border-mint-200">
+                <h3 class="font-bold text-mint-950 text-base mb-3 flex items-center gap-2"><span>📑</span> Auditoría General de Operaciones</h3>
+                <div id="adminBookingsList" class="space-y-3"></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="modalOverlay" class="fixed inset-0 bg-mint-950/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div id="modalContent"></div>
+            <button onclick="closeModal()" class="w-full bg-mint-900 hover:bg-mint-950 text-white font-bold py-3 rounded-xl text-base">Entendido / Cerrar</button>
+        </div>
+    </div>
+
+    <script>
+        var DAILY_CAPACITY = 12;
+
+        var DB = {
+            promoters: [{ id: '1', phone: '8211501226', name: 'Edgar Viramontes Berlanga', status: 'ACTIVE' }],
+            bookings: []
+        };
+        var currentPromoter = null;
+
+        window.onload = function() {
+            var today = new Date().toISOString().split('T')[0];
+            var dateInput = document.getElementById('tourDate');
+            dateInput.min = today;
+            dateInput.value = today;
+        };
+
+        function switchRole() {
+            var role = document.getElementById('roleSelector').value;
+            if (role === 'admin') {
+                document.getElementById('promotorSection').classList.add('hidden');
+                document.getElementById('adminSection').classList.remove('hidden');
+                renderAdminView();
+            } else {
+                document.getElementById('adminSection').classList.add('hidden');
+                document.getElementById('promotorSection').classList.remove('hidden');
+            }
+        }
+
+        function sendOTP() {
+            document.getElementById('phoneStep').classList.add('hidden');
+            document.getElementById('otpStep').classList.remove('hidden');
+        }
+
+        function verifyOTP() {
+            var phoneInput = document.getElementById('promoterPhone');
+            var phone = phoneInput ? phoneInput.value.trim() : '8211501226';
+            var nameInput = document.getElementById('promoterName').value.trim();
+
+            var promoter = DB.promoters.find(function(p) { return p.phone === phone; });
+            if (!promoter) {
+                promoter = { id: Date.now().toString(), phone: phone, name: nameInput || 'Promotor', status: 'ACTIVE' };
+                DB.promoters.push(promoter);
+            }
+            currentPromoter = promoter;
+            loadPromoterDashboard();
+        }
+
+        function resetAuth() {
+            document.getElementById('otpStep').classList.add('hidden');
+            document.getElementById('phoneStep').classList.remove('hidden');
+        }
+
+        function logoutPromoter() {
+            currentPromoter = null;
+            document.getElementById('promoterDashboard').classList.add('hidden');
+            document.getElementById('authStep').classList.remove('hidden');
+            resetAuth();
+        }
+
+        function loadPromoterDashboard() {
+            document.getElementById('authStep').classList.add('hidden');
+            document.getElementById('promoterDashboard').classList.remove('hidden');
+            document.getElementById('displayPromoterName').innerText = currentPromoter.name;
+            document.getElementById('displayPromoterPhone').innerText = '+52 ' + currentPromoter.phone;
+            calculateTotals();
+            checkAvailability();
+            renderPromoterBookings();
+        }
+
+        function checkAvailability() {
+            var selectedDate = document.getElementById('tourDate').value;
+            var requestedPax = parseInt(document.getElementById('paxCount').value) || 0;
+            var badge = document.getElementById('availabilityBadge');
+            var submitBtn = document.getElementById('submitBtn');
+
+            if (!selectedDate) return;
+
+            var bookedPax = DB.bookings
+                .filter(function(b) { return b.date === selectedDate; })
+                .reduce(function(sum, b) { return sum + b.pax; }, 0);
+
+            var availablePax = DAILY_CAPACITY - bookedPax;
+
+            badge.classList.remove('hidden', 'text-mint-800', 'text-amber-600', 'text-red-600');
+
+            if (availablePax <= 0) {
+                badge.innerText = '🔴 CUPO LLENO para este día (' + bookedPax + '/' + DAILY_CAPACITY + ' lugares)';
+                badge.classList.add('text-red-600');
+                submitBtn.disabled = true;
+            } else if (requestedPax > availablePax) {
+                badge.innerText = '⚠️ Solo quedan ' + availablePax + ' lugares disponibles para este día.';
+                badge.classList.add('text-amber-600');
+                submitBtn.disabled = true;
+            } else {
+                badge.innerText = '🟢 Disponibilidad OK (' + availablePax + ' lugares libres para este día)';
+                badge.classList.add('text-mint-800');
+                submitBtn.disabled = false;
+            }
+        }
+
+        function toggleAdvanceInput() {
+            var hasAdvance = document.getElementById('hasAdvance').checked;
+            var advanceGroup = document.getElementById('advanceGroup');
+            if (hasAdvance) {
+                advanceGroup.classList.remove('hidden');
+            } else {
+                advanceGroup.classList.add('hidden');
+                document.getElementById('advanceAmount').value = 0;
+            }
+            calculateTotals();
+        }
+
+        function calculateTotals() {
+            var pax = parseInt(document.getElementById('paxCount').value) || 0;
+            var price = parseFloat(document.getElementById('pricePerPax').value) || 0;
+            var hasAdvance = document.getElementById('hasAdvance').checked;
+            var advance = hasAdvance ? (parseFloat(document.getElementById('advanceAmount').value) || 0) : 0;
+            var total = pax * price;
+            var pending = Math.max(0, total - advance);
+
+            document.getElementById('summaryTotal').innerText = '$' + total.toLocaleString() + ' MXN';
+            document.getElementById('summaryAdvance').innerText = '$' + advance.toLocaleString() + ' MXN';
+            document.getElementById('summaryPending').innerText = '$' + pending.toLocaleString() + ' MXN';
+        }
+
+        function handleBooking(event) {
+            event.preventDefault();
+            if (!currentPromoter) return;
+
+            var selectedDate = document.getElementById('tourDate').value;
+            var pax = parseInt(document.getElementById('paxCount').value) || 0;
+            var price = parseFloat(document.getElementById('pricePerPax').value) || 0;
+            var hasAdvance = document.getElementById('hasAdvance').checked;
+            var advance = hasAdvance ? (parseFloat(document.getElementById('advanceAmount').value) || 0) : 0;
+            var total = pax * price;
+
+            var booking = {
+                id: 'BC-' + Math.floor(100 + Math.random() * 900),
+                date: selectedDate,
+                promoterPhone: currentPromoter.phone,
+                touristName: document.getElementById('touristName').value.trim(),
+                countryCode: document.getElementById('countryCode').value,
+                touristPhone: document.getElementById('touristPhone').value.trim(),
+                pax: pax,
+                pricePax: price,
+                total: total,
+                advance: advance,
+                pending: total - advance,
+                status: 'PENDING',
+                timestamp: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})
+            };
+
+            DB.bookings.unshift(booking);
+            document.getElementById('bookingForm').reset();
+            
+            var today = new Date().toISOString().split('T')[0];
+            document.getElementById('tourDate').value = today;
+            document.getElementById('hasAdvance').checked = false;
+            
+            toggleAdvanceInput();
+            checkAvailability();
+            renderPromoterBookings();
+            showTicketModal(booking);
+        }
+
+        function renderPromoterBookings() {
+            var list = document.getElementById('promoterBookingsList');
+            var myBookings = DB.bookings.filter(function(b) { return b.promoterPhone === currentPromoter.phone; });
+
+            if (myBookings.length === 0) {
+                list.innerHTML = '<p class="text-sm text-mint-800 text-center py-4 font-medium">No has registrado reservas aún.</p>';
+                return;
+            }
+
+            list.innerHTML = myBookings.map(function(b) {
+                return '<div class="border border-mint-200 bg-mint-50/60 p-3.5 rounded-xl flex justify-between items-center text-sm">' +
+                    '<div><div class="flex items-center gap-2"><span class="font-bold text-mint-950 text-base">' + b.id + '</span>' +
+                    '<span class="px-2 py-0.5 rounded-full text-xs bg-mint-200 text-mint-900 font-bold">' + b.status + '</span></div>' +
+                    '<p class="font-bold text-mint-900 mt-1">' + b.touristName + ' (' + b.pax + ' pax)</p>' +
+                    '<p class="text-xs text-mint-800 font-bold mt-0.5">📅 Fecha: ' + b.date + '</p></div>' +
+                    '<div class="text-right"><p class="font-extrabold text-mint-900 text-base">$' + b.total + ' MXN</p>' +
+                    '<button onclick="showTicketModalById(\'' + b.id + '\')" class="mt-1 text-xs font-bold bg-mint-600 text-white px-2.5 py-1 rounded-lg hover:bg-mint-700">Ver Ticket</button></div></div>';
+            }).join('');
+        }
+
+        function renderAdminView() {
+            var totalPax = DB.bookings.reduce(function(sum, b) { return sum + b.pax; }, 0);
+            var totalVol = DB.bookings.reduce(function(sum, b) { return sum + b.total; }, 0);
+            var totalRev = totalPax * 5;
+
+            document.getElementById('adminTotalPax').innerText = totalPax;
+            document.getElementById('adminTotalVolume').innerText = '$' + totalVol.toLocaleString();
+            document.getElementById('adminTotalRevenue').innerText = '$' + totalRev.toLocaleString();
+
+            var pList = document.getElementById('promotersAdminList');
+            pList.innerHTML = DB.promoters.map(function(p) {
+                return '<div class="flex justify-between items-center border border-mint-200 bg-mint-50/50 p-3.5 rounded-xl text-sm">' +
+                    '<div><p class="font-bold text-mint-950">' + p.name + '</p><p class="text-mint-700 text-xs font-mono">+52 ' + p.phone + '</p></div>' +
+                    '<span class="px-2.5 py-1 bg-mint-200 text-mint-900 rounded-lg font-bold text-xs">' + p.status + '</span></div>';
+            }).join('');
+
+            var bList = document.getElementById('adminBookingsList');
+            bList.innerHTML = DB.bookings.map(function(b) {
+                return '<div class="border border-mint-200 bg-mint-50/50 p-3.5 rounded-xl text-sm space-y-1">' +
+                    '<div class="flex justify-between font-bold"><span>' + b.id + ' - ' + b.touristName + ' (' + b.date + ')</span>' +
+                    '<span class="text-mint-900 font-extrabold">$' + b.total + ' MXN</span></div></div>';
+            }).join('');
+        }
+
+        function showTicketModalById(id) {
+            var booking = DB.bookings.find(function(b) { return b.id === id; });
+            if (booking) showTicketModal(booking);
+        }
+
+        function showTicketModal(b) {
+            var modalContent = document.getElementById('modalContent');
+            var message = encodeURIComponent('🛥️ *PASE DE ABORDAJE - TOUR USUMACINTA*\n\n📋 *Reserva:* ' + b.id + '\n📅 *Fecha del Tour:* ' + b.date + '\n👤 *Titular:* ' + b.touristName + '\n👥 *Pasajeros:* ' + b.pax + '\n💵 *Total:* $' + b.total + ' MXN\n💰 *Anticipo:* $' + b.advance + ' MXN\n📍 *Saldo a Liquidar:* $' + b.pending + ' MXN');
+            var whatsappUrl = 'https://wa.me/' + b.countryCode + b.touristPhone + '?text=' + message;
+
+            modalContent.innerHTML = '<div class="text-center space-y-2"><div class="text-4xl">🎫</div>' +
+                '<h3 class="font-bold text-xl text-mint-950">Reserva Confirmada</h3>' +
+                '<p class="text-sm text-mint-800">Folio: <span class="font-mono font-bold text-mint-950 text-base">' + b.id + '</span></p></div>' +
+                '<div class="bg-mint-50 p-4 rounded-xl border border-mint-200 text-sm space-y-1.5 my-3">' +
+                '<div class="flex justify-between font-bold text-mint-950 text-base border-b border-mint-200 pb-1"><span>Fecha Tour:</span><span>' + b.date + '</span></div>' +
+                '<div class="flex justify-between pt-1 text-mint-900 font-medium"><span>Turista:</span><span class="font-bold text-mint-950">' + b.touristName + '</span></div>' +
+                '<div class="flex justify-between text-mint-900 font-medium"><span>Pasajeros:</span><span class="font-bold text-mint-950">' + b.pax + '</span></div>' +
+                '<div class="flex justify-between text-mint-900 font-medium"><span>Total:</span><span class="font-bold text-mint-950">$' + b.total + ' MXN</span></div>' +
+                '<div class="flex justify-between text-mint-800 font-medium"><span>Anticipo:</span><span class="font-bold text-mint-950">$' + b.advance + ' MXN</span></div>' +
+                '<div class="flex justify-between text-mint-950 font-extrabold text-base border-t border-mint-200 pt-1.5"><span>Saldo a Pagar:</span><span>$' + b.pending + ' MXN</span></div></div>' +
+                '<a href="' + whatsappUrl + '" target="_blank" class="w-full bg-mint-600 hover:bg-mint-700 text-white font-bold py-3 rounded-xl text-sm flex items-center justify-center gap-2 transition text-center shadow-sm">💬 Enviar Ticket por WhatsApp</a>';
+            document.getElementById('modalOverlay').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
